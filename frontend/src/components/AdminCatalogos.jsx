@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import axiosClient from '../api/Axios';
+import { Catalogo } from '../components/Extras';
 
 const AdminCatalogos = () => {
   const [ciudad, setCiudad] = useState('');
@@ -67,6 +68,12 @@ const AdminCatalogos = () => {
         <div className="mb-8">
           <h1 className="text-2xl font-bold text-gray-900">Gestión de Catálogos</h1>
           <p className="text-sm text-gray-500 mt-1">Crea nuevas ciudades, tipos de alojamiento y políticas para el sistema.</p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+          <Catalogo titulo="Ciudades" url="/ciudades" />
+          <Catalogo titulo="Tipos de alojamiento" url="/tipos-alojamiento" />
+          <Catalogo titulo="Políticas de cancelación" url="/politicas-cancelacion" />
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

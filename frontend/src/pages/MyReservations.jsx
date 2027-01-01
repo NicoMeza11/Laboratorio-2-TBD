@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import axiosClient from '../api/Axios';
+import { Pagos, MisResenas } from '../components/Extras';
 
 const mensajeDeError = (err, porDefecto) => {
   const data = err.response?.data;
@@ -214,6 +215,8 @@ export default function MyReservations() {
                   </div>
                 </div>
 
+                <Pagos key={res.estado} id={res.id} />
+
                 <div className="pt-2 border-t border-gray-50 flex gap-2">
                   {(currentStatus === 'CONFIRMADA' || currentStatus === 'PENDIENTE') && (
                     <button
@@ -244,6 +247,8 @@ export default function MyReservations() {
           })}
         </div>
       )}
+
+      <MisResenas key={reservasConResena.length} />
 
       {selectedRes && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 z-50">

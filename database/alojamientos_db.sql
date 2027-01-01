@@ -377,8 +377,7 @@ ALTER TABLE ONLY public.punto_interes
 -- Name: punto_interes_ciudad_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.punto_interes
-    ADD CONSTRAINT punto_interes_ciudad_id_fkey FOREIGN KEY (ciudad_id) REFERENCES public.ciudad(id);
+
 
 
 --
@@ -464,8 +463,7 @@ ALTER TABLE ONLY public.barrio
 -- Name: barrio_ciudad_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.barrio
-    ADD CONSTRAINT barrio_ciudad_id_fkey FOREIGN KEY (ciudad_id) REFERENCES public.ciudad(id);
+
 
 
 --
@@ -530,8 +528,7 @@ ALTER TABLE ONLY public.zona_restriccion_turistica
 -- Name: zona_restriccion_turistica_ciudad_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.zona_restriccion_turistica
-    ADD CONSTRAINT zona_restriccion_turistica_ciudad_id_fkey FOREIGN KEY (ciudad_id) REFERENCES public.ciudad(id);
+
 
 
 --
@@ -633,16 +630,14 @@ ALTER TABLE ONLY public.alojamiento_distancia_poi
 -- Name: alojamiento_distancia_poi_alojamiento_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.alojamiento_distancia_poi
-    ADD CONSTRAINT alojamiento_distancia_poi_alojamiento_id_fkey FOREIGN KEY (alojamiento_id) REFERENCES public.alojamiento(id) ON DELETE CASCADE;
+
 
 
 --
 -- Name: alojamiento_distancia_poi_punto_interes_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.alojamiento_distancia_poi
-    ADD CONSTRAINT alojamiento_distancia_poi_punto_interes_id_fkey FOREIGN KEY (punto_interes_id) REFERENCES public.punto_interes(id);
+
 
 
 --
@@ -1403,3 +1398,13 @@ COMMIT;
 \echo 'Instalación inicial completada correctamente.'
 
 \endif
+ALTER TABLE ONLY public.punto_interes
+    ADD CONSTRAINT punto_interes_ciudad_id_fkey FOREIGN KEY (ciudad_id) REFERENCES public.ciudad(id);
+ALTER TABLE ONLY public.barrio
+    ADD CONSTRAINT barrio_ciudad_id_fkey FOREIGN KEY (ciudad_id) REFERENCES public.ciudad(id);
+ALTER TABLE ONLY public.zona_restriccion_turistica
+    ADD CONSTRAINT zona_restriccion_turistica_ciudad_id_fkey FOREIGN KEY (ciudad_id) REFERENCES public.ciudad(id);
+ALTER TABLE ONLY public.alojamiento_distancia_poi
+    ADD CONSTRAINT alojamiento_distancia_poi_alojamiento_id_fkey FOREIGN KEY (alojamiento_id) REFERENCES public.alojamiento(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.alojamiento_distancia_poi
+    ADD CONSTRAINT alojamiento_distancia_poi_punto_interes_id_fkey FOREIGN KEY (punto_interes_id) REFERENCES public.punto_interes(id);

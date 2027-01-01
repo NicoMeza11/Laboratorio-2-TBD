@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import axiosClient from '../api/Axios';
+import BusquedaMapa from '../components/BusquedaMapa';
 
 
 export default function SearchPage() {
@@ -75,6 +76,44 @@ export default function SearchPage() {
   useEffect(() => {
     handleSearch();
   }, []);
+
+  const tarjeta = (item) => (
+          <div
+            key={item.id}
+            className="bg-white rounded-2xl overflow-hidden border border-gray-100 shadow-xs hover:shadow-md transition-shadow duration-200 flex flex-col"
+          >
+            <div className="p-5 flex-1 flex flex-col justify-between">
+              <div>
+                <h3 className="text-lg font-bold text-gray-900 mb-1 line-clamp-1">{item.titulo}</h3>
+                <p className="text-sm text-gray-500 mb-1">
+                  📍 {nombreCiudad(item.ciudadId)}
+                  {nombreTipo(item.tipoId) ? ` · ${nombreTipo(item.tipoId)}` : ''}
+                </p>
+                <p className="text-sm text-gray-500 mb-1">Capacidad: {item.capacidadMax} personas</p>
+                {item.distanciaM != null && (
+                  <p className="text-sm font-semibold text-rose-600 mb-1">A {Math.round(item.distanciaM)} m del punto</p>
+                )}
+                <p className="text-sm text-gray-500 mb-3">
+                  Estadía mínima: {item.estadiaMinima} noche(s)
+                </p>
+              </div>
+
+              <div>
+                <p className="text-lg font-extrabold text-gray-900 mb-4">
+                  ${Number(item.precioBaseNoche).toLocaleString('es-CL')}{' '}
+                  <span className="text-sm font-normal text-gray-500">/ noche</span>
+                </p>
+
+                <Link
+                  to={`/alojamiento/${item.id}`}
+                  className="block text-center w-full bg-gray-900 hover:bg-gray-700 text-white font-medium py-2.5 rounded-xl transition-colors text-sm"
+                >
+                  Ver Detalle y Reservar
+                </Link>
+              </div>
+            </div>
+          </div>
+  );
 
   const faltaCiudadParaFechas = (startDate || endDate) && !ciudadId;
 
@@ -158,6 +197,11 @@ export default function SearchPage() {
         </p>
       )}
 
+      <BusquedaMapa checkin={startDate} checkout={endDate} huespedes={guests} tarjeta={tarjeta} />
+
+      <hr className="border-t-2 border-gray-200 my-10" />
+      <h2 className="text-xl font-bold text-gray-900 mb-4">Todos los alojamientos</h2>
+
       {loading && (
         <div className="text-center py-12">
           <p className="text-gray-500 font-medium animate-pulse">
@@ -181,40 +225,7 @@ export default function SearchPage() {
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-        {accommodations.map((item) => (
-          <div
-            key={item.id}
-            className="bg-white rounded-2xl overflow-hidden border border-gray-100 shadow-xs hover:shadow-md transition-shadow duration-200 flex flex-col"
-          >
-            <div className="p-5 flex-1 flex flex-col justify-between">
-              <div>
-                <h3 className="text-lg font-bold text-gray-900 mb-1 line-clamp-1">{item.titulo}</h3>
-                <p className="text-sm text-gray-500 mb-1">
-                  📍 {nombreCiudad(item.ciudadId)}
-                  {nombreTipo(item.tipoId) ? ` · ${nombreTipo(item.tipoId)}` : ''}
-                </p>
-                <p className="text-sm text-gray-500 mb-1">Capacidad: {item.capacidadMax} personas</p>
-                <p className="text-sm text-gray-500 mb-3">
-                  Estadía mínima: {item.estadiaMinima} noche(s)
-                </p>
-              </div>
-
-              <div>
-                <p className="text-lg font-extrabold text-gray-900 mb-4">
-                  ${Number(item.precioBaseNoche).toLocaleString('es-CL')}{' '}
-                  <span className="text-sm font-normal text-gray-500">/ noche</span>
-                </p>
-
-                <Link
-                  to={`/alojamiento/${item.id}`}
-                  className="block text-center w-full bg-gray-900 hover:bg-gray-700 text-white font-medium py-2.5 rounded-xl transition-colors text-sm"
-                >
-                  Ver Detalle y Reservar
-                </Link>
-              </div>
-            </div>
-          </div>
-        ))}
+        {accommodations.map(tarjeta)}
       </div>
     </div>
   );

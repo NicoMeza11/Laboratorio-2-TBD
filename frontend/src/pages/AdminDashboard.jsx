@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
 import axiosClient from '../api/Axios';
+import { TodasReservas } from '../components/Extras';
+import PresionTuristica from '../components/PresionTuristica';
 
 const mensajeDeError = (err, porDefecto) => {
   const data = err.response?.data;
@@ -308,6 +310,8 @@ export default function AdminDashboard() {
         </div>
       )}
 
+      {activeTab === 'overview' && <TodasReservas />}
+
       {activeTab === 'users' && (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-xs overflow-hidden">
           <div className="p-5 border-b border-gray-100 flex justify-between items-center">
@@ -516,6 +520,8 @@ export default function AdminDashboard() {
           )}
         </div>
       )}
+
+      {activeTab === 'reports' && <div className="mb-6"><PresionTuristica /></div>}
 
       {activeTab === 'reports' && (
         <div className="space-y-6">

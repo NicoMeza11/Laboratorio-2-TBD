@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axiosClient from '../api/Axios';
+import PuntosInteres from '../components/PuntosInteres';
 import { useAuth } from '../context/AuthContext';
 import CalendarioDisponibilidad from '../components/CalendarioDisponibilidad'
 
@@ -295,6 +296,8 @@ export default function AccommodationDetail() {
               </div>
             )}
           </section>
+
+          <PuntosInteres id={id} />
 
           <section className="bg-white p-6 rounded-2xl border border-gray-100 shadow-xs">
             <h2 className="text-xl font-bold text-gray-900 mb-4">Disponibilidad</h2>

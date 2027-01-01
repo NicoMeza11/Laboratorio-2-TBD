@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
 import axiosClient from '../api/Axios';
+import { Tarifas } from '../components/Extras';
+import UbicacionAlojamiento from '../components/UbicacionAlojamiento';
 
 const mensajeDeError = (err, porDefecto) => {
   const data = err.response?.data;
@@ -34,6 +36,7 @@ export default function HostProperties() {
   const [message, setMessage] = useState('');
 
   const [showModal, setShowModal] = useState(false);
+  const [editId, setEditId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [formData, setFormData] = useState(FORM_VACIO);
 
@@ -80,6 +83,31 @@ export default function HostProperties() {
     setLoading(false);
   };
 
+  const abrirFormulario = (prop) => {
+    setError('');
+    setMessage('');
+    setEditId(prop?.id ?? null);
+    setFormData(
+      prop
+        ? Object.fromEntries(Object.keys(FORM_VACIO).map((k) => [k, prop[k] ?? FORM_VACIO[k]]))
+        : valoresIniciales(tiposAlojamiento, ciudades, politicas)
+    );
+    setShowModal(true);
+  };
+
+  const suspender = async (id) => {
+    if (!window.confirm('¿Suspender esta publicación? Solo un administrador puede reactivarla.')) return;
+    setError('');
+    setMessage('');
+    try {
+      await axiosClient.delete(`/alojamientos/${id}`);
+      setProperties((prev) => prev.map((p) => (p.id === id ? { ...p, estadoPublicacion: 'SUSPENDIDO' } : p)));
+      setMessage('Publicación suspendida.');
+    } catch (err) {
+      setError(mensajeDeError(err, 'No se pudo suspender la publicación.'));
+    }
+  };
+
   const handleInputChange = (e) => {
     const { name, value, type } = e.target;
     setFormData((prev) => ({
@@ -105,8 +133,13 @@ export default function HostProperties() {
     };
 
     try {
-      await axiosClient.post('/alojamientos', payload);
-      setMessage('Propiedad creada. Quedó pendiente hasta que un administrador la apruebe.');
+      if (editId) {
+        await axiosClient.put(`/alojamientos/${editId}`, payload);
+        setMessage('Cambios guardados.');
+      } else {
+        await axiosClient.post('/alojamientos', payload);
+        setMessage('Propiedad creada. Quedó pendiente hasta que un administrador la apruebe.');
+      }
       setShowModal(false);
       setFormData(valoresIniciales(tiposAlojamiento, ciudades, politicas));
 
@@ -114,7 +147,7 @@ export default function HostProperties() {
       setProperties(propsRes.data);
     } catch (err) {
       console.error('Error al crear:', err.response?.status, err.response?.data);
-      setError(mensajeDeError(err, 'No se pudo registrar la propiedad.'));
+      setError(mensajeDeError(err, 'No se pudo guardar la propiedad.'));
     } finally {
       setSubmitting(false);
     }
@@ -167,7 +200,7 @@ export default function HostProperties() {
         </div>
 
         <button
-          onClick={() => setShowModal(true)}
+          onClick={() => abrirFormulario()}
           className="inline-flex items-center justify-center gap-2 bg-rose-600 hover:bg-rose-700 text-white font-bold px-5 py-2.5 rounded-xl shadow-xs transition-colors cursor-pointer text-sm"
         >
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -216,7 +249,7 @@ export default function HostProperties() {
           <div className="text-center py-12 bg-gray-50 rounded-2xl border border-gray-100">
             <p className="text-gray-600 font-medium text-sm">Aún no has publicado ningún alojamiento.</p>
             <button
-              onClick={() => setShowModal(true)}
+              onClick={() => abrirFormulario()}
               className="mt-3 text-xs font-bold text-rose-600 hover:underline cursor-pointer"
             >
               Publicar la primera propiedad ahora
@@ -267,6 +300,22 @@ export default function HostProperties() {
                       </p>
                     </div>
                   </div>
+
+                  <Tarifas id={prop.id} />
+                  {prop.estadoPublicacion !== 'SUSPENDIDO' && (
+                    <button type="button" onClick={() => suspender(prop.id)} className="w-full rounded-xl border border-red-200 py-2 mb-2 text-sm font-semibold text-red-600 hover:bg-red-50 cursor-pointer">
+                      Suspender publicación
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => abrirFormulario(prop)}
+                    className="w-full border border-gray-300 rounded-xl py-2 text-sm font-semibold text-gray-800 hover:bg-gray-50 cursor-pointer"
+                  >
+                    Editar publicación
+                  </button>
+
+                  <UbicacionAlojamiento key={`${prop.tipoId}-${prop.capacidadMax}`} prop={prop} />
 
                   <div className="pt-2 border-t border-gray-50 text-right">
                     <span className="text-[11px] text-gray-400 italic">{textoEstado(status)}</span>
@@ -327,7 +376,7 @@ export default function HostProperties() {
         <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-gray-100 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center mb-4">
-              <h2 className="text-xl font-bold text-gray-900">Publicar Nueva Propiedad</h2>
+              <h2 className="text-xl font-bold text-gray-900">{editId ? 'Editar publicación' : 'Publicar Nueva Propiedad'}</h2>
               <button
                 onClick={() => setShowModal(false)}
                 className="text-gray-400 hover:text-gray-600 font-bold text-lg cursor-pointer"
@@ -337,6 +386,7 @@ export default function HostProperties() {
             </div>
 
             <form onSubmit={handleCreateProperty} className="space-y-4">
+              {error && <p className="text-sm text-red-600">{error}</p>}
               <div>
                 <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
                   Título de la Publicación
@@ -455,7 +505,9 @@ export default function HostProperties() {
               </div>
 
               <p className="text-[11px] text-gray-500">
-                Tu propiedad quedará en estado pendiente hasta que un administrador la apruebe.
+                {editId
+                  ? 'Los cambios se guardan sin modificar el estado de la publicación.'
+                  : 'Tu propiedad quedará en estado pendiente hasta que un administrador la apruebe.'}
               </p>
 
               <div className="flex justify-end gap-2 pt-2">
@@ -471,7 +523,7 @@ export default function HostProperties() {
                   disabled={submitting}
                   className="px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow-xs transition-colors cursor-pointer disabled:bg-gray-300"
                 >
-                  {submitting ? 'Creando...' : 'Crear Propiedad'}
+                  {submitting ? 'Guardando...' : editId ? 'Guardar cambios' : 'Crear Propiedad'}
                 </button>
               </div>
             </form>

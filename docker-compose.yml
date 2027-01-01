@@ -1,6 +1,6 @@
 services:
   db:
-    image: postgres:17
+    image: postgis/postgis:17-3.5
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${USER_DB}
@@ -12,6 +12,8 @@ services:
       - ./database/procedimientos.sql:/docker-entrypoint-initdb.d/02-procedimientos.sql:ro
       - ./database/triggers_auditoria.sql:/docker-entrypoint-initdb.d/03-triggers.sql:ro
       - ./database/vista_materializada.sql:/docker-entrypoint-initdb.d/04-vista-dashboard.sql:ro
+      - ./database/consultas_espaciales.sql:/docker-entrypoint-initdb.d/05-consultas-espaciales.sql:ro
+      - ./database/datos_geograficos.sql:/docker-entrypoint-initdb.d/06-datos-geograficos.sql:ro
     ports:
       - "5433:5432" 
     healthcheck:
