@@ -251,6 +251,11 @@ Las rutas sin token son solo de lectura pública: login, registro, búsqueda y d
 | PATCH               | `/admin/alojamientos/{id}/estado?estado=PUBLICADO`          | Administrador | Moderar una publicación                           |
 | GET                 | `/admin/reportes/ocupacion-ingresos`                        | Administrador | Reporte de la vista materializada                 |
 | POST                | `/admin/reportes/ocupacion-ingresos/refrescar`              | Administrador | Refrescar la vista materializada                  |
+| GET | `/alojamientos/precio-sugerido` | Anfitrión | Consultar precio sugerido por ubicación |
+| GET | `/alojamientos/{id}/puntos-interes` | Público | Consultar puntos de interés cercanos |
+| POST | `/alojamientos/{id}/puntos-interes/actualizar` | Anfitrión propietario | Recalcular distancias a puntos de interés |
+| GET | `/admin/presion-turistica` | Administrador | Consultar presión turística en GeoJSON |
+| POST | `/admin/presion-turistica/refrescar` | Administrador | Refrescar vista materializada de presión turística |
 
 Al crear una reserva, `sp_confirmar_reserva` registra automáticamente su pago, y `sp_cancelar_reserva` registra el reembolso al cancelar. El endpoint `POST /pago` permite registrar un movimiento adicional de forma manual.
 
@@ -498,6 +503,68 @@ TOKEN=$(curl -s -X POST http://localhost:8080/api/auth/login \
 curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/reservas/mias
 ```
 
+#### Precio sugerido por ubicación (anfitrión)
+
+`GET /alojamientos/precio-sugerido?lat=-33.45&lng=-70.66&tipoId=1&capacidad=4`
+
+Calcula el precio promedio de alojamientos publicados del mismo tipo y capacidad en un radio de 1 km.
+
+El parámetro `alojamientoId` es opcional y permite excluir el propio alojamiento.
+
+Respuesta de ejemplo:
+
+```json
+{
+  "precioSugerido": 45000.00,
+  "cantidadComparables": 3
+}
+```
+
+Si no existen alojamientos comparables, retorna un precio nulo y una cantidad de 0.
+
+#### Puntos de interés cercanos
+
+`GET /alojamientos/1/puntos-interes`
+
+Retorna los puntos de interés más cercanos por categoría.
+
+Respuesta de ejemplo:
+
+```json
+[
+  {
+    "puntoInteresId": 1,
+    "nombre": "Metro Los Leones",
+    "categoria": "METRO",
+    "distanciaMetros": 350.00
+  }
+]
+```
+
+`POST /alojamientos/1/puntos-interes/actualizar`
+
+Recalcula las distancias mediante el procedimiento almacenado. Requiere autenticación del anfitrión propietario.
+
+#### Presión turística por barrio (administrador)
+
+`GET /admin/presion-turistica?mes=2027-01`
+
+Retorna los polígonos de los barrios y sus estadísticas de ocupación en formato GeoJSON.
+
+El parámetro `mes` es opcional, con formato AAAA-MM. Por defecto utiliza el mes actual.
+
+Respuesta de ejemplo sin resultados:
+
+```json
+{
+  "type": "FeatureCollection",
+  "features": []
+}
+```
+
+`POST /admin/presion-turistica/refrescar`
+
+Actualiza la vista materializada y retorna HTTP 204.
 ## 7. Datos de prueba
 
 El script `database/alojamientos_db.sql` carga datos de ejemplo: 9 usuarios, 8 alojamientos en 7 ciudades, 13 reservas, 14 pagos, 5 reseñas y 6 temporadas.
