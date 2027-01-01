@@ -41,6 +41,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/alojamientos/buscar").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/alojamientos/cercanos").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/alojamientos/*/resenas").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/alojamientos/*/puntos-interes").permitAll()
                         .requestMatchers(HttpMethod.GET,"/api/alojamientos/todos").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/alojamientos").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/alojamientos/*/calendario").permitAll()
