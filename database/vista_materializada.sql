@@ -111,3 +111,155 @@ BEGIN
         public.mv_ocupacion_ingresos_mensuales;
 END;
 $$;
+
+
+-- Vista materializada de presion turistica por barrio
+
+
+CREATE MATERIALIZED VIEW IF NOT EXISTS
+    public.mv_presion_turistica_barrio AS
+
+WITH meses AS (
+
+
+    SELECT generate_series(
+        date_trunc('month', CURRENT_DATE) - INTERVAL '12 months',
+        date_trunc('month', CURRENT_DATE) + INTERVAL '12 months',
+        INTERVAL '1 month'
+    )::DATE AS mes
+
+),
+
+alojamientos_barrio AS (
+
+    SELECT
+        a.id AS alojamiento_id,
+        b.id AS barrio_id
+    FROM public.alojamiento a
+    JOIN public.barrio b
+        ON a.ciudad_id = b.ciudad_id
+        AND public.ST_Covers(
+            b.geom,
+            a.ubicacion::public.geometry
+        )
+    WHERE a.estado_publicacion = 'PUBLICADO'
+        AND a.ubicacion IS NOT NULL
+
+),
+
+inventario AS (
+
+    SELECT
+        barrio_id,
+        COUNT(*)::INTEGER AS alojamientos_activos
+    FROM alojamientos_barrio
+    GROUP BY barrio_id
+
+),
+
+noches AS (
+
+    SELECT
+        r.alojamiento_id,
+        dias.dia::DATE AS fecha
+    FROM public.reserva r
+    CROSS JOIN LATERAL generate_series(
+        r.fecha_checkin::TIMESTAMP,
+        (r.fecha_checkout - 1)::TIMESTAMP,
+        INTERVAL '1 day'
+    ) AS dias(dia)
+    WHERE r.estado IN ('CONFIRMADA', 'COMPLETADA')
+
+    UNION
+
+    SELECT
+        bc.alojamiento_id,
+        bc.fecha
+    FROM public.bloqueo_calendario bc
+    JOIN public.reserva r
+        ON r.id = bc.reserva_id
+        AND r.alojamiento_id = bc.alojamiento_id
+    WHERE r.estado IN ('CONFIRMADA', 'COMPLETADA')
+        AND bc.fecha >= r.fecha_checkin
+        AND bc.fecha < r.fecha_checkout
+
+),
+
+ocupacion AS (
+
+    SELECT
+        ab.barrio_id,
+        date_trunc('month', n.fecha)::DATE AS mes,
+        COUNT(*)::BIGINT AS noches_ocupadas
+    FROM noches n
+    JOIN alojamientos_barrio ab
+        ON ab.alojamiento_id = n.alojamiento_id
+    GROUP BY
+        ab.barrio_id,
+        date_trunc('month', n.fecha)::DATE
+
+)
+
+
+SELECT
+    m.mes,
+    b.id AS barrio_id,
+    b.nombre AS barrio,
+    b.ciudad_id,
+    c.nombre AS ciudad,
+
+    COALESCE(i.alojamientos_activos, 0) AS alojamientos_activos,
+
+    COALESCE(o.noches_ocupadas, 0) AS noches_ocupadas,
+
+    (
+        COALESCE(i.alojamientos_activos, 0)
+        * ((m.mes + INTERVAL '1 month')::DATE - m.mes)
+    )::INTEGER AS noches_disponibles,
+
+    ROUND(
+        100.0 * COALESCE(o.noches_ocupadas, 0)
+        / NULLIF(
+            i.alojamientos_activos
+            * ((m.mes + INTERVAL '1 month')::DATE - m.mes),
+            0
+        ),
+        2
+    ) AS porcentaje_ocupacion,
+
+    b.geom AS geom
+
+FROM meses m
+CROSS JOIN public.barrio b
+
+JOIN public.ciudad c
+    ON c.id = b.ciudad_id
+
+LEFT JOIN inventario i
+    ON i.barrio_id = b.id
+
+LEFT JOIN ocupacion o
+    ON o.barrio_id = b.id
+    AND o.mes = m.mes
+
+WITH DATA;
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_mv_presion_barrio_mes
+    ON public.mv_presion_turistica_barrio (
+        barrio_id,
+        mes
+    );
+
+CREATE INDEX IF NOT EXISTS idx_mv_presion_barrio_geom
+    ON public.mv_presion_turistica_barrio
+    USING GIST (geom);
+
+
+CREATE OR REPLACE PROCEDURE public.sp_refrescar_presion_turistica()
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    REFRESH MATERIALIZED VIEW
+        public.mv_presion_turistica_barrio;
+END;
+$$;
